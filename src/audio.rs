@@ -1,3 +1,4 @@
+use anyhow::anyhow;
 use std::fs::File;
 use std::path::Path;
 use symphonia::core::codecs::audio::AudioDecoderOptions;
@@ -24,6 +25,8 @@ pub fn inspect_audio(path: &Path) -> anyhow::Result<String> {
         .default_track(TrackType::Audio)
         .ok_or_else(|| anyhow::anyhow!("no audio track found"))?;
 
+    let format = detect_audio_format(track)?;
+
     //get config audio
     let codec_params = track
         .codec_params
@@ -34,8 +37,18 @@ pub fn inspect_audio(path: &Path) -> anyhow::Result<String> {
     let dec_opts = AudioDecoderOptions::default();
     let _decoder = symphonia::default::get_codecs().make_audio_decoder(codec_params, &dec_opts)?;
 
-    //TODO: extract sample rate
-    //TODO: extract channel count
-
-    Ok(format!("Codec: {:?}", track.codec_params))
+    Ok(format!("Codec: {}", format))
 }
+//detect format
+fn detect_audio_format(track: &symphonia::core::formats::Track) -> anyhow::Result<String> {
+    let codec_params = track
+        .codec_params
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("codec parameters missing"))?
+        .audio()
+        .ok_or_else(|| anyhow::anyhow!("audio codec parameters missing"))?;
+
+    Ok(format!("{:?}", codec_params.codec))
+}
+//TODO: extract sample rate
+//TODO: extract channel count
