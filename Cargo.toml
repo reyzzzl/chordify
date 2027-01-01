@@ -7,4 +7,5 @@ edition = "2024"
 anyhow = "1.0.105"
 eframe = "0.38.1"
 rfd = "0.18.0"
+rustfft = "6.4.1"
 symphonia = { version = "0.6.1", features = ["mp3", "wav"] }

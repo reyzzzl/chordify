@@ -600,6 +600,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "rfd",
+ "rustfft",
  "symphonia",
 ]
 
