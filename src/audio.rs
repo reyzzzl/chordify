@@ -1,18 +1,18 @@
 use std::fs::File;
 use std::path::Path;
+use symphonia::core::codecs::audio::AudioDecoderOptions;
 use symphonia::core::formats::probe::Hint;
 use symphonia::core::formats::{FormatOptions, TrackType};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
-use symphonia::core::codecs::audio::AudioDecoderOptions;
-use symphonia::core::errors::Error;
-use symphonia::core::audio::AudioBufferRef;
 
 pub fn inspect_audio(path: &Path) -> anyhow::Result<String> {
+    // open file
     let file = File::open(path)?;
     let source = MediaSourceStream::new(Box::new(file), Default::default());
 
     let hint = Hint::new();
+    //detect format audio and use hint for detect and get information data
     let probed = symphonia::default::get_probe().probe(
         &hint,
         source,
@@ -20,8 +20,22 @@ pub fn inspect_audio(path: &Path) -> anyhow::Result<String> {
         MetadataOptions::default(),
     )?;
     let track = probed
+        //get main track
         .default_track(TrackType::Audio)
         .ok_or_else(|| anyhow::anyhow!("no audio track found"))?;
+
+    //get config audio
+    let codec_params = track
+        .codec_params
+        .as_ref()
+        .ok_or_else(|| anyhow::anyhow!("codec parameters missing"))?
+        .audio()
+        .ok_or_else(|| anyhow::anyhow!("audio codec parameters missing"))?;
+    let dec_opts = AudioDecoderOptions::default();
+    let _decoder = symphonia::default::get_codecs().make_audio_decoder(codec_params, &dec_opts)?;
+
+    //TODO: extract sample rate
+    //TODO: extract channel count
 
     Ok(format!("Codec: {:?}", track.codec_params))
 }
